@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gym Log</title>
+<meta name="claude:search" content="A simple gym workout tracker app for a six-day push, pull and legs plan. It opens on today’s workout, with big plus and minus buttons for weight and reps, a done button for each exercise, last session’s numbers for reference, and a body-weight tab with a small chart. Looks like a clean mobile fitness log app.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--ink:#16203a;--mute:#6b7690;--line:#e1e6f0;--acc:#2f5de0;--accInk:#fff;--ok:#1e9e5a;--okbg:#e6f6ec;--chip:#e9eefb;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e131d;--card:#18202f;--ink:#eaf0fb;--mute:#97a3bc;--line:#283249;--acc:#6b93ff;--accInk:#0b1220;--ok:#4cd08a;--okbg:#17301f;--chip:#212b40}}
+:root[data-theme="dark"]{--bg:#0e131d;--card:#18202f;--ink:#eaf0fb;--mute:#97a3bc;--line:#283249;--acc:#6b93ff;--accInk:#0b1220;--ok:#4cd08a;--okbg:#17301f;--chip:#212b40}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0 auto;max-width:560px;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,"Segoe UI",Roboto,Arial,sans-serif;padding:14px 14px 96px}
+h1{font-size:24px;margin:4px 0 0}
+.sub{color:var(--mute);font-size:14px;margin:2px 0 12px}
+.days{display:flex;gap:6px;margin-bottom:12px}
+.d{flex:1;text-align:center;padding:8px 0;border-radius:12px;background:var(--chip);color:var(--ink);border:0;font-size:13px;line-height:1.25}
+.d b{display:block;font-size:15px}
+.d.on{background:var(--acc);color:var(--accInk)}
+.d.today:not(.on){outline:2px solid var(--acc)}
+.bar{height:8px;background:var(--line);border-radius:6px;overflow:hidden;margin:0 0 4px}
+.bar i{display:block;height:100%;background:var(--ok);width:0;transition:width .2s}
+.prog{font-size:13px;color:var(--mute);margin-bottom:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:10px 0}
+.card.done{background:var(--okbg);border-color:var(--ok)}
+.nm{font-size:17px;font-weight:700}
+.mt{font-size:13px;color:var(--mute);margin:2px 0 4px}
+.last{font-size:13px;color:var(--acc);margin:0 0 10px;font-weight:600}
+.st{display:flex;align-items:center;gap:8px;margin:8px 0}
+.st label{flex:0 0 52px;font-size:13px;color:var(--mute)}
+.st button{width:48px;height:48px;border-radius:12px;border:0;background:var(--chip);color:var(--ink);font-size:24px}
+.st input{flex:1;min-width:0;height:48px;text-align:center;font-size:22px;font-weight:700;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
+.go{width:100%;height:50px;margin-top:8px;border:0;border-radius:12px;background:var(--acc);color:var(--accInk);font-size:16px;font-weight:700}
+.card.done .go{background:var(--ok);color:#fff}
+.rest{text-align:center;padding:36px 10px}
+.nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding:8px 14px calc(8px + env(safe-area-inset-bottom,0px));gap:10px;max-width:560px;margin:0 auto}
+.nav button{flex:1;height:48px;border:0;border-radius:12px;background:transparent;color:var(--mute);font-size:15px;font-weight:600}
+.nav button.on{background:var(--chip);color:var(--acc)}
+.row{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
+.up{color:#d6453d}.dn{color:var(--ok)}
+.act{height:44px;padding:0 16px;border:0;border-radius:10px;background:var(--chip);color:var(--ink);font-size:14px;margin:6px 6px 0 0}
+textarea{width:100%;height:64px;margin-top:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:12px}
+svg{width:100%;height:120px;display:block}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="nav"><button id="t1">Workout</button><button id="t2">Body weight</button></div>
+<script>
+const PLAN=[
+{n:"Mon",t:"Push A",ex:[["Incline DB press","4 x 8-10","2 min"],["Seated DB shoulder press","3 x 10","90 s"],["Machine chest press","3 x 10","90 s"],["Cable lateral raise","3 x 12-15","0 s"],["Overhead cable triceps extension (bar)","3 x 10-12","60 s"]]},
+{n:"Tue",t:"Pull A",ex:[["Lat pulldown, close grip","4 x 8-12","2 min"],["Seated cable row","3 x 10","90 s"],["Reverse pec deck","3 x 12-15","60 s"],["Face-away Bayesian cable curl (per arm)","3 x 10-12","60 s"],["Preacher hammer curl (DB)","2 x 10-12","60 s"]]},
+{n:"Wed",t:"Legs A",ex:[["Leg press","4 x 10","2 min"],["Smith squat or hack squat","3 x 8-10","2 min"],["Seated leg curl","3 x 10-12","75 s"],["Leg extension","3 x 12-15","60 s"],["Calf raise on leg press","4 x 12-15","45 s"]]},
+{n:"Thu",t:"Push B",ex:[["Flat bench press (DB or barbell)","4 x 6-8","2 min"],["Machine shoulder press","3 x 10","90 s"],["Seated cable pec fly","3 x 12-15","75 s"],["Cable Y-raise or lateral raise","4 x 12-15","0 s"],["Skull crusher (EZ-bar or DB)","3 x 10-12","60 s"]]},
+{n:"Fri",t:"Pull B",ex:[["Assisted pull-up or wide pulldown","4 x 8-10","2 min"],["Chest-supported DB row","4 x 10-12","90 s"],["Straight-arm cable pulldown","3 x 12","60 s"],["45° preacher curl","3 x 10-12","60 s"],["Reverse pec deck","3 x 15","60 s"]]},
+{n:"Sat",t:"Legs B",ex:[["Romanian deadlift","4 x 8-10","2 min"],["Barbell hip thrust","3 x 10","90 s"],["Seated leg curl","4 x 10-12","75 s"],["Bulgarian split squat or lunge (per leg)","3 x 10","75 s"],["Seated or standing calf raise","3 x 15","45 s"]]},
+{n:"Sun",t:"Rest day",ex:[]}];
+let S={log:{},bw:{}},tab=1;
+try{const r=localStorage.getItem("gl7");if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+const save=()=>{try{localStorage.setItem("gl7",JSON.stringify(S))}catch(e){}};
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const now=new Date(),todayIdx=(now.getDay()+6)%7;
+const mon=new Date(now.getFullYear(),now.getMonth(),now.getDate()-todayIdx);
+const dates=PLAN.map((_,i)=>{const x=new Date(mon);x.setDate(mon.getDate()+i);return x});
+let sel=todayIdx;
+const $=id=>document.getElementById(id);
+const fmt=d=>d.toLocaleDateString("en-GB",{day:"numeric",month:"short"});
+function lastFor(id,date){const o=S.log[id]||{};const k=Object.keys(o).filter(x=>x<date&&o[x].w!=="").sort().pop();return k?Object.assign({date:k},o[k]):null}
+function ent(id,date){return (S.log[id]||{})[date]}
+function setEnt(id,date,p){S.log[id]=S.log[id]||{};S.log[id][date]=Object.assign({w:"",r:"",d:0},S.log[id][date],p);save()}
+function render(){
+ $("t1").className=tab===1?"on":"";$("t2").className=tab===2?"on":"";
+ tab===1?workout():body();
+}
+function workout(){
+ const a=$("app");a.innerHTML="";
+ const p=PLAN[sel],date=iso(dates[sel]);
+ a.insertAdjacentHTML("beforeend",'<h1>'+p.t+'</h1><div class="sub">'+dates[sel].toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"})+'</div>');
+ const dr=document.createElement("div");dr.className="days";
+ PLAN.forEach((q,i)=>{const b=document.createElement("button");b.className="d"+(i===sel?" on":"")+(i===todayIdx?" today":"");b.innerHTML=q.n+"<b>"+dates[i].getDate()+"</b>";b.onclick=()=>{sel=i;render()};dr.appendChild(b)});
+ a.appendChild(dr);
+ if(!p.ex.length){a.insertAdjacentHTML("beforeend",'<div class="card rest"><div class="nm">Rest day</div><div class="mt">Sleep well, eat your protein, and do your Sunday weigh-in on the Body weight tab.</div></div>');return}
+ const items=p.ex.map((e,i)=>({id:sel+"-"+i,name:e[0],sr:e[1],rest:"rest "+e[2],walk:0})).concat([{id:sel+"-w",name:"Incline walk, 25 min",sr:"5 km/h, 8-12% incline",rest:"after lifting",walk:1}]);
+ const bar=document.createElement("div");
+ bar.innerHTML='<div class="bar"><i id="pb"></i></div><div class="prog" id="pt"></div>';a.appendChild(bar);
+ const upd=()=>{const n=items.filter(x=>(ent(x.id,date)||{}).d).length;$("pb").style.width=(n/items.length*100)+"%";$("pt").textContent=n+" of "+items.length+" done"};
+ items.forEach(x=>{
+  const e=ent(x.id,date)||{},l=lastFor(x.id,date);
+  const w0=e.w!==undefined&&e.w!==""?e.w:(l?l.w:""),r0=e.r!==undefined&&e.r!==""?e.r:(l?l.r:"");
+  const c=document.createElement("div");c.className="card"+(e.d?" done":"");
+  let h='<div class="nm"></div><div class="mt">'+x.sr+" | "+x.rest+"</div>";
+  if(!x.walk)h+='<div class="last">'+(l?"Last time: "+l.w+" kg x "+l.r+" ("+fmt(new Date(l.date+"T00:00"))+")":"First time: pick a light weight")+"</div>"+
+   '<div class="st"><label>Weight</label><button data-k="w" data-s="-2.5">-</button><input data-k="w" type="number" step="0.5" inputmode="decimal" placeholder="kg"><button data-k="w" data-s="2.5">+</button></div>'+
+   '<div class="st"><label>Reps</label><button data-k="r" data-s="-1">-</button><input data-k="r" type="number" step="1" inputmode="numeric" placeholder="reps"><button data-k="r" data-s="1">+</button></div>';
+  h+='<button class="go">'+(e.d?"Done (tap to undo)":"Mark done")+"</button>";
+  c.innerHTML=h;c.querySelector(".nm").textContent=x.name;
+  if(!x.walk){
+   const iw=c.querySelector('input[data-k="w"]'),ir=c.querySelector('input[data-k="r"]');iw.value=w0;ir.value=r0;
+   const cur=()=>({w:iw.value,r:ir.value});
+   c.querySelectorAll("button[data-k]").forEach(b=>b.onclick=()=>{const i=b.dataset.k==="w"?iw:ir;const v=(parseFloat(i.value)||0)+parseFloat(b.dataset.s);i.value=Math.max(0,Math.round(v*10)/10);setEnt(x.id,date,cur())});
+   [iw,ir].forEach(i=>i.oninput=()=>setEnt(x.id,date,cur()));
+   c.querySelector(".go").onclick=()=>{const d=(ent(x.id,date)||{}).d?0:1;setEnt(x.id,date,Object.assign(cur(),{d}));render()};
+  }else c.querySelector(".go").onclick=()=>{const d=(ent(x.id,date)||{}).d?0:1;setEnt(x.id,date,{w:"1",r:"1",d});render()};
+  a.appendChild(c)});
+ upd();
+ a.insertAdjacentHTML("beforeend",'<div class="sub" style="margin-top:14px">Tip: when you hit the top reps on every set, add 2.5 kg next time.</div>');
+}
+function body(){
+ const a=$("app");const keys=Object.keys(S.bw).sort();
+ const tk=iso(now);
+ a.innerHTML='<h1>Body weight</h1><div class="sub">Weigh in once a week, same time (Sunday morning). Goal: about 0.5 kg loss per week.</div>'+
+ '<div class="card"><div class="nm">Today</div><div class="st"><label>kg</label><input id="bw" type="number" step="0.1" inputmode="decimal" placeholder="e.g. 80.7"><button class="go" id="sv" style="width:110px;margin:0">Save</button></div></div>';
+ $("bw").value=S.bw[tk]||"";
+ $("sv").onclick=()=>{const v=parseFloat($("bw").value);if(v>0){S.bw[tk]=v;save();body()}};
+ if(keys.length){
+  const vals=keys.map(k=>S.bw[k]),mn=Math.min(...vals)-1,mx=Math.max(...vals)+1;
+  if(keys.length>1){const pts=vals.map((v,i)=>(i/(vals.length-1)*300)+","+(110-(v-mn)/(mx-mn)*100)).join(" ");
+   a.insertAdjacentHTML("beforeend",'<div class="card"><svg viewBox="0 0 300 120" preserveAspectRatio="none"><polyline points="'+pts+'" fill="none" stroke="var(--acc)" stroke-width="3" vector-effect="non-scaling-stroke"/></svg></div>')}
+  let h='<div class="card">';
+  keys.slice().reverse().slice(0,12).forEach(k=>{const i=keys.indexOf(k),pv=i>0?S.bw[keys[i-1]]:null;const d=pv!==null?S.bw[k]-pv:null;
+   h+='<div class="row"><span>'+fmt(new Date(k+"T00:00"))+'</span><b>'+S.bw[k]+' kg</b><span class="'+(d>0?"up":"dn")+'">'+(d===null?"start":(d>0?"+":"")+d.toFixed(1))+'</span></div>'});
+  a.insertAdjacentHTML("beforeend",h+"</div>");
+  a.insertAdjacentHTML("beforeend",'<div class="sub">Total change: '+(vals[vals.length-1]-vals[0]).toFixed(1)+" kg since "+fmt(new Date(keys[0]+"T00:00"))+"</div>");
+ }
+ a.insertAdjacentHTML("beforeend",'<div class="card"><div class="nm">Backup</div><div class="mt">Data is saved in this browser only. Copy a backup now and then and keep it in your notes.</div><button class="act" id="cp">Copy backup</button><button class="act" id="rs">Restore</button><textarea id="tx" placeholder="Paste a backup here and tap Restore"></textarea></div>');
+ $("cp").onclick=()=>{const v=JSON.stringify(S);$("tx").value=v;try{navigator.clipboard.writeText(v)}catch(e){$("tx").select()}};
+ $("rs").onclick=()=>{try{const o=JSON.parse($("tx").value);if(o&&o.log&&o.bw){S=o;save();render()}}catch(e){}};
+}
+$("t1").onclick=()=>{tab=1;render()};$("t2").onclick=()=>{tab=2;render()};
+render();
+</script>
+</body>
+</html>
